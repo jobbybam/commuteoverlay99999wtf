@@ -67,6 +67,16 @@ jobs:
           grep -q 'EXTRA_CLOSE_ON_UNPLUG' _project/app/src/main/java/com/commute/app/ui/screens/DashboardActivity.kt
           grep -q 'PACKAGE_USAGE_STATS' _project/app/src/main/AndroidManifest.xml
 
+      - name: Apply direct overlay actions and speedometer fixes
+        run: |
+          set -euo pipefail
+          python3 fixes/no-redirect-speed-preview.py
+          ! grep -q 'openCommuteScreen' _project/app/src/main/java/com/commute/app/service/OverlayService.kt
+          ! grep -q 'setTestProviderLocation' _project/app/src/main/java/com/commute/app/ui/screens/GpsModScreen.kt
+          grep -q 'PARK ANYWHERE PREVIEW' _project/app/src/main/java/com/commute/app/service/OverlayService.kt
+          grep -q 'previousSpeedLocation' _project/app/src/main/java/com/commute/app/ui/screens/DashboardActivity.kt
+          grep -q 'taskAffinity="com.commute.companion.dashboard"' _project/app/src/main/AndroidManifest.xml
+
       - name: Inspect runtime source for overlay and dashboard
         run: |
           echo "=== KOTLIN FILE LIST ==="
