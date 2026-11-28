@@ -28,7 +28,7 @@ jobs:
       # Finds the folder that contains settings.gradle (repo root or a subfolder)
       - name: Locate project
         run: |
-          SETTINGS=$(find . -maxdepth 4 \( -name settings.gradle -o -name settings.gradle.kts \) -not -path './.git/*' | head -n 1)
+          SETTINGS=$(find . -maxdepth 4 -name settings.gradle -not -path './.git/*' | head -n 1)
           if [ -z "$SETTINGS" ]; then
             echo "::error::No settings.gradle found in the repo. Files in repo:"
             find . -maxdepth 3 -not -path './.git/*' | head -n 60
@@ -44,36 +44,32 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      # The ubuntu runner already ships with the Android SDK (ANDROID_HOME),
-      # so the setup-android action is not needed (and fails on it).
+      # The ubuntu runner already ships with the Android SDK (ANDROID_HOME)
       - name: Install SDK platform and build tools
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" || \
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      # No gradlew in the repo, so install Gradle directly instead of using the wrapper
+      # No gradlew in the project, so install Gradle directly
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Check Mapbox token
-        env:
-          MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
-        run: |
-          if [ -z "$MAPBOX_TOKEN" ]; then
-            echo "::error::MAPBOX_TOKEN secret is missing. Add a secret token (with DOWNLOADS:READ scope) under Settings > Secrets and variables > Actions."
-            exit 1
-          fi
-
       - name: Build debug APK
         working-directory: ${{ env.PROJECT_DIR }}
-        env:
-          MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
-          MAPBOX_PUBLIC_TOKEN: ${{ secrets.MAPBOX_PUBLIC_TOKEN }}
-        run: gradle assembleDebug --stacktrace --no-daemon
+        shell: bash
+        run: |
+          set +e
+          gradle assembleDebug --no-daemon --console=plain 2>&1 | tee build.log
+          STATUS=${PIPESTATUS[0]}
+          if [ "$STATUS" -ne 0 ]; then
+            echo "================ ERRORS ================"
+            grep -E "^e: |: error:|error: " build.log | sed -E 's#file://[^ ]*/app/src/#app/src/#' | sort -u | head -n 60 | tee errors.txt
+            while IFS= read -r line; do echo "::error::$line"; done < errors.txt
+          fi
+          exit $STATUS
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -81,3 +77,11 @@ jobs:
           name: commute-debug
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: ${{ env.PROJECT_DIR }}/build.log
+          retention-days: 7
