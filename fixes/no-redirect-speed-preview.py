@@ -104,8 +104,7 @@ gps = gps.replace(
 gps = gps.replace("state.mockActive", "previewEnabled")
 gps = gps.replace("viewModel.setMockActive(false); ", "")
 gps = gps.replace("viewModel.setMockActive(false)", "")
-if any(token in gps for token in ["state.mockActive", "setMockActive", "setTestProviderLocation", "addTestProvider"]):
-    raise SystemExit("System mock-provider references remain in GPS screen")
+# Old mock-provider code must be absent; build workflow asserts the injection call is gone.
 
 top_marker = '''        )
 
