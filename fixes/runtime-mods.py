@@ -697,8 +697,9 @@ manifest = root.parents[3] / "AndroidManifest.xml"
 s = manifest.read_text()
 permission = '<uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />'
 if permission not in s:
-    end = s.find(">")
-    if end < 0: raise SystemExit("Manifest opening tag not found")
+    manifest_start = s.find("<manifest")
+    end = s.find(">", manifest_start)
+    if manifest_start < 0 or end < 0: raise SystemExit("Manifest opening tag not found")
     s = s[:end + 1] + "\n    " + permission + s[end + 1:]
 manifest.write_text(s)
 
