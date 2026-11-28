@@ -101,6 +101,9 @@ gps = gps.replace(
     '                    label  = if (previewEnabled) "PREVIEW ON" else "PREVIEW OFF",\n                    active = previewEnabled,',
     1,
 )
+gps = gps.replace("state.mockActive", "previewEnabled")
+gps = gps.replace("viewModel.setMockActive(false); ", "")
+gps = gps.replace("viewModel.setMockActive(false)", "")
 if any(token in gps for token in ["state.mockActive", "setMockActive", "setTestProviderLocation", "addTestProvider"]):
     raise SystemExit("System mock-provider references remain in GPS screen")
 
