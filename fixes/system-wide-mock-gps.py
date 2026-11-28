@@ -149,14 +149,14 @@ class MockLocationService : Service() {
         } catch (error: SecurityException) {
             val message = "Select Commute in Developer options > Mock location app"
             CommuteLogger.error("MockGPS", message + ": " + error.message)
-            updateStatus(false, message)
             stopMocking()
+            updateStatus(false, message)
             stopSelf()
         } catch (error: Exception) {
             val message = "Mock GPS stopped: " + (error.message ?: "provider error")
             CommuteLogger.error("MockGPS", message)
-            updateStatus(false, message)
             stopMocking()
+            updateStatus(false, message)
             stopSelf()
         }
     }
@@ -210,7 +210,10 @@ class MockLocationService : Service() {
     }
 
     override fun onDestroy() {
+        val statusBeforeCleanup = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_STATUS, "Off") ?: "Off"
         stopMocking()
+        if (statusBeforeCleanup != "Off") updateStatus(false, statusBeforeCleanup)
         serviceScope.cancel()
         super.onDestroy()
     }
@@ -315,11 +318,17 @@ overlay = overlay.replace(
     'MockLocationService.setEnabled(this@OverlayService, next)\n            CommuteLogger.info("MockGPS", "System-wide mock location " + if (next) "enabled" else "disabled")',
     1,
 )
-overlay = overlay.replace(
-    '            renderExpanded()\n        }\n    }\n\n',
-    '            renderExpanded()\n            handler.postDelayed({ if (panel != null) renderExpanded() }, 1800L)\n        }\n    }\n\n',
+helper_start = overlay.find("    private fun addLocationPreviewToggle")
+helper_end = overlay.find("    private fun attachDrag", helper_start)
+if helper_start < 0 or helper_end < 0:
+    raise SystemExit("Overlay Park Anywhere toggle block not found")
+helper = overlay[helper_start:helper_end]
+helper = helper.replace(
+    "            renderExpanded()\\n        }\\n",
+    "            renderExpanded()\\n            handler.postDelayed({ if (panel != null) renderExpanded() }, 1800L)\\n        }\\n",
     1,
 )
+overlay = overlay[:helper_start] + helper + overlay[helper_end:]
 overlay_path.write_text(overlay)
 
 # Build-time checks: the injection must live in the service and all three controls
