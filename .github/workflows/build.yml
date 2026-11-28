@@ -35,6 +35,16 @@ jobs:
           grep -q 'com.commute.companion' app/build.gradle
           grep -q 'SYSTEM_ALERT_WINDOW' app/src/main/AndroidManifest.xml
           grep -q 'REQUEST_LOCATION = 4101' app/src/main/java/com/commute/app/ui/screens/DashboardActivity.kt
+          # Android 11+ package visibility: allow Commute to query official Voi app.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          if '<queries>' not in s:
+              s = s.replace('<application', '<queries>\\n        <package android:name="com.voiapp.voi" />\\n    </queries>\\n    <application', 1)
+          p.write_text(s)
+          PY
+          grep -q 'android:name="com.voiapp.voi"' app/src/main/AndroidManifest.xml
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
