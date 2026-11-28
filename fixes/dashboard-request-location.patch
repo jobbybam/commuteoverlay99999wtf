@@ -1,0 +1,9 @@
+--- app/src/main/java/com/commute/app/ui/screens/DashboardActivity.kt
++++ app/src/main/java/com/commute/app/ui/screens/DashboardActivity.kt
+@@ -31,6 +31,8 @@
+ import java.util.*
+ import kotlin.math.*
+ 
++private const val REQUEST_LOCATION = 4101
++
+ class DashboardActivity : ComponentActivity() {
