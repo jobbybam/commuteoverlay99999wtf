@@ -1,0 +1,1 @@
+Commute 1.2.0 implementation has been merged. This file intentionally triggers the APK verification workflow.
