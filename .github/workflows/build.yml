@@ -13,6 +13,31 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # If the project was uploaded as a .zip, unzip it first
+      - name: Unzip project if uploaded as zip
+        run: |
+          if ! find . -maxdepth 4 -name settings.gradle -not -path './.git/*' | grep -q .; then
+            ZIP=$(find . -maxdepth 2 -name '*.zip' -not -path './.git/*' | head -n 1)
+            if [ -n "$ZIP" ]; then
+              echo "Unzipping $ZIP"
+              mkdir -p _project
+              unzip -q -o "$ZIP" -d _project
+            fi
+          fi
+
+      # Finds the folder that contains settings.gradle (repo root or a subfolder)
+      - name: Locate project
+        run: |
+          SETTINGS=$(find . -maxdepth 4 \( -name settings.gradle -o -name settings.gradle.kts \) -not -path './.git/*' | head -n 1)
+          if [ -z "$SETTINGS" ]; then
+            echo "::error::No settings.gradle found in the repo. Files in repo:"
+            find . -maxdepth 3 -not -path './.git/*' | head -n 60
+            exit 1
+          fi
+          DIR=$(dirname "$SETTINGS")
+          echo "Project directory: $DIR"
+          echo "PROJECT_DIR=$DIR" >> "$GITHUB_ENV"
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -44,6 +69,7 @@ jobs:
           fi
 
       - name: Build debug APK
+        working-directory: ${{ env.PROJECT_DIR }}
         env:
           MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
           MAPBOX_PUBLIC_TOKEN: ${{ secrets.MAPBOX_PUBLIC_TOKEN }}
@@ -53,5 +79,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: commute-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
