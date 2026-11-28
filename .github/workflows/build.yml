@@ -59,6 +59,14 @@ jobs:
           ! grep -q 'phoneBattery' _project/app/src/main/java/com/commute/app/ui/screens/VehicleInfoScreen.kt
 
 
+      - name: Apply runtime overlay and dashboard fixes
+        run: |
+          set -euo pipefail
+          python3 fixes/runtime-mods.py
+          grep -q 'ACTION_ENABLE_AUTO' _project/app/src/main/java/com/commute/app/service/OverlayService.kt
+          grep -q 'EXTRA_CLOSE_ON_UNPLUG' _project/app/src/main/java/com/commute/app/ui/screens/DashboardActivity.kt
+          grep -q 'PACKAGE_USAGE_STATS' _project/app/src/main/AndroidManifest.xml
+
       - name: Inspect runtime source for overlay and dashboard
         run: |
           echo "=== KOTLIN FILE LIST ==="
