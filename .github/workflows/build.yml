@@ -41,10 +41,10 @@ jobs:
           p = Path("app/src/main/AndroidManifest.xml")
           s = p.read_text()
           if '<queries>' not in s:
-              s = s.replace('<application', '<queries>\\n        <package android:name="com.voiapp.voi" />\\n    </queries>\\n    <application', 1)
+              s = s.replace('<application', '<queries>\\n        <package android:name="io.voiapp.voi" />\\n    </queries>\\n    <application', 1)
           p.write_text(s)
           PY
-          grep -q 'android:name="com.voiapp.voi"' app/src/main/AndroidManifest.xml
+          grep -q 'android:name="io.voiapp.voi"' app/src/main/AndroidManifest.xml
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
