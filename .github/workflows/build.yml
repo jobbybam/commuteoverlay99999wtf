@@ -58,6 +58,17 @@ jobs:
           ! grep -q 'Sign in via the Voi app' _project/app/src/main/java/com/commute/app/ui/screens/HomeScreen.kt
           ! grep -q 'phoneBattery' _project/app/src/main/java/com/commute/app/ui/screens/VehicleInfoScreen.kt
 
+
+      - name: Inspect runtime source for overlay and dashboard
+        run: |
+          echo "=== KOTLIN FILE LIST ==="
+          find _project/app/src/main/java/com/commute/app -type f -name '*.kt' | sort
+          echo "=== SOURCE CONTENTS ==="
+          while IFS= read -r file; do
+            echo "===== FILE: $file ====="
+            sed -n '1,260p' "$file"
+          done < <(find _project/app/src/main/java/com/commute/app -type f -name '*.kt' | sort)
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
