@@ -77,6 +77,19 @@ jobs:
           grep -q 'previousSpeedLocation' _project/app/src/main/java/com/commute/app/ui/screens/DashboardActivity.kt
           grep -q 'taskAffinity="com.commute.companion.dashboard"' _project/app/src/main/AndroidManifest.xml
 
+      - name: Restore system-wide mock GPS
+        run: |
+          set -euo pipefail
+          python3 fixes/system-wide-mock-gps.py
+          grep -q 'setTestProviderLocation' _project/app/src/main/java/com/commute/app/service/MockLocationService.kt
+          grep -q 'SettingsKeys.LAST_LAT' _project/app/src/main/java/com/commute/app/service/MockLocationService.kt
+          grep -q 'SettingsKeys.LAST_LNG' _project/app/src/main/java/com/commute/app/service/MockLocationService.kt
+          grep -q 'MockLocationService.setEnabled' _project/app/src/main/java/com/commute/app/ui/screens/GpsModScreen.kt
+          grep -q 'MockLocationService.setEnabled' _project/app/src/main/java/com/commute/app/ui/screens/ModSettingsScreen.kt
+          grep -q 'MockLocationService.setEnabled' _project/app/src/main/java/com/commute/app/service/OverlayService.kt
+          grep -q 'MockLocationService' _project/app/src/main/AndroidManifest.xml
+          ! grep -q 'PARK ANYWHERE PREVIEW' _project/app/src/main/java/com/commute/app/service/OverlayService.kt
+
       - name: Inspect runtime source for overlay and dashboard
         run: |
           echo "=== KOTLIN FILE LIST ==="
