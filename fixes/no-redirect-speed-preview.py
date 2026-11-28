@@ -261,4 +261,40 @@ if "android:taskAffinity=" not in tag:
     manifest = manifest[:match.start()] + tag + manifest[match.end():]
 manifest_path.write_text(manifest)
 
+# Keep the Mods tab and floating menu on the same persistent Park Anywhere switch.
+mods_path = root / "ui/screens/ModSettingsScreen.kt"
+mods = mods_path.read_text()
+if "import androidx.compose.ui.platform.LocalContext" not in mods:
+    mods = mods.replace(
+        "import androidx.compose.ui.Modifier\n",
+        "import androidx.compose.ui.Modifier\nimport androidx.compose.ui.platform.LocalContext\n",
+        1,
+    )
+state_line = "    val state by viewModel.state.collectAsState()\n"
+state_addition = """    val state by viewModel.state.collectAsState()
+    val context = LocalContext.current
+    val previewPreferences = remember {
+        context.getSharedPreferences("commute_location_preview", android.content.Context.MODE_PRIVATE)
+    }
+    var previewEnabled by remember { mutableStateOf(previewPreferences.getBoolean("enabled", false)) }
+    DisposableEffect(previewPreferences) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+            if (key == "enabled") previewEnabled = prefs?.getBoolean("enabled", false) ?: false
+        }
+        previewPreferences.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { previewPreferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+"""
+if state_line not in mods:
+    raise SystemExit("Mods screen state insertion point not found")
+mods = mods.replace(state_line, state_addition, 1)
+mods = mods.replace("toggled     = state.gpsModEnabled,", "toggled     = previewEnabled,", 1)
+mods = mods.replace(
+    "onToggle    = { viewModel.setGpsMod(it) },",
+    'onToggle    = { enabled -> previewPreferences.edit().putBoolean("enabled", enabled).apply(); previewEnabled = enabled },',
+    1,
+)
+mods = mods.replace("onNavigate  = { if (state.gpsModEnabled) onGps() },", "onNavigate  = { if (previewEnabled) onGps() },", 1)
+mods_path.write_text(mods)
+
 print("Applied direct overlay actions, in-app location preview, phone GPS speedometer, and separate dashboard task.")
