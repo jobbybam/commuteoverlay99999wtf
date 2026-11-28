@@ -45,31 +45,18 @@ jobs:
           PY
           grep -q 'android:name="io.voiapp.voi"' app/src/main/AndroidManifest.xml
 
-      - name: Dump source for requested UI corrections
+      - name: Apply requested UI corrections
         run: |
-          set -e
-          for f in \
-            app/src/main/java/com/commute/app/ui/screens/HomeScreen.kt \
-            app/src/main/java/com/commute/app/ui/screens/ProfileScreen.kt \
-            app/src/main/java/com/commute/app/ui/screens/ModSettingsScreen.kt \
-            app/src/main/java/com/commute/app/ui/screens/VehicleInfoScreen.kt \
-            app/src/main/java/com/commute/app/viewmodel/CommuteViewModel.kt \
-            app/src/main/AndroidManifest.xml; do
-            echo "===== SOURCE: $f ====="
-            sed -n '1,280p' "_project/$f"
-          done
-
-      - name: Bundle source for review
-        run: |
-          cd _project
-          zip -qr ../Commute-source-review.zip app/src/main/java/com/commute/app app/src/main/AndroidManifest.xml
-
-      - name: Upload source snapshot
-        uses: actions/upload-artifact@v4
-        with:
-          name: Commute-source-review
-          path: Commute-source-review.zip
-          retention-days: 7
+          set -euo pipefail
+          python3 fixes/ui-redesign.py
+          test ! -e _project/app/src/main/java/com/commute/app/ui/screens/ProfileScreen.kt
+          grep -q 'Park Anywhere' _project/app/src/main/java/com/commute/app/ui/screens/ModSettingsScreen.kt
+          grep -q 'Park Anywhere' _project/app/src/main/java/com/commute/app/ui/screens/GpsModScreen.kt
+          grep -q 'Text("Mods")' _project/app/src/main/java/com/commute/app/ui/screens/HomeScreen.kt
+          grep -q 'io.voiapp.voi' _project/app/src/main/AndroidManifest.xml
+          grep -q 'getPackageInfo(packageName, 0)' _project/app/src/main/java/com/commute/app/ui/screens/HomeScreen.kt
+          ! grep -q 'Sign in via the Voi app' _project/app/src/main/java/com/commute/app/ui/screens/HomeScreen.kt
+          ! grep -q 'phoneBattery' _project/app/src/main/java/com/commute/app/ui/screens/VehicleInfoScreen.kt
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -108,16 +95,16 @@ jobs:
           grep -q "package: name='com.commute.companion'" apk-badging.txt
           grep -q "application-label:'Commute'" apk-badging.txt
           grep -q "SYSTEM_ALERT_WINDOW" <("$BT/aapt" dump permissions "$APK")
-          cp "$APK" ../Commute-1.2.0-debug.apk
-          sha256sum ../Commute-1.2.0-debug.apk | tee ../Commute-1.2.0-debug.apk.sha256
+          cp "$APK" ../Commute-1.2.0-fixed.apk
+          sha256sum ../Commute-1.2.0-fixed.apk | tee ../Commute-1.2.0-fixed.apk.sha256
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: Commute-1.2.0-APK
+          name: Commute-1.2.0-Fixed-APK
           path: |
-            Commute-1.2.0-debug.apk
-            Commute-1.2.0-debug.apk.sha256
+            Commute-1.2.0-fixed.apk
+            Commute-1.2.0-fixed.apk.sha256
           retention-days: 30
 
       - name: Upload build diagnostics on failure
