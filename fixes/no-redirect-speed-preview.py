@@ -88,6 +88,7 @@ replacement = '''    var showSaveDialog by remember { mutableStateOf(false) }
         mutableStateOf(state.selectedPin?.let { fmt(it.longitude) } ?: "")
     }
     var inputError by remember { mutableStateOf(false) }
+    val currentPin by rememberUpdatedState(state.selectedPin)
 
 '''
 gps = gps[:start] + replacement + gps[end:]
@@ -165,7 +166,6 @@ for line in [
     "import android.content.Intent\n",
     "import android.provider.Settings\n",
     "import androidx.compose.runtime.LaunchedEffect\n",
-    "import androidx.compose.runtime.rememberUpdatedState\n",
     "import androidx.lifecycle.Lifecycle\n",
     "import androidx.lifecycle.LifecycleEventObserver\n",
     "import androidx.lifecycle.compose.LocalLifecycleOwner\n",
